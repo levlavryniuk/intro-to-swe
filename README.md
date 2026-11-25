@@ -4,7 +4,7 @@ Team 4's module of the AUK university management platform: inquiries, event regi
 applications with documents, review and decisions, email to leads, and the pipeline overview.
 Team: Bogdan Borachuk, Lev Lavryniuk, Antonii Maltsev.
 
-This is the **Phase II initial prototype**, built on the course's unified stack:
+This is the **Phase III implementation**, built on the course's unified stack:
 
 - **Front end:** JavaScript + React + HTML5 (React 18, Vite, React Router) in `frontend/`
 - **Back end:** Java 17+ with Spring Boot 3 (REST API, Spring Security) in `src/`
@@ -45,6 +45,7 @@ cause of "release version 17 not supported"). Tested with JDK 17, 24 and 25.
    ```
 
    `DB_HOST`, `DB_PORT` and `DB_NAME` can be set the same way (defaults: `localhost`, `3306`, `admissions`).
+   With MySQL the demo data and demo accounts are **not** loaded unless you also set `DEMO_DATA=true`.
 
 ### Quick start without MySQL
 
@@ -125,7 +126,7 @@ The operations the class diagram puts on `Applicant` and `StaffMember` (for exam
 ./mvnw test
 ```
 
-80 tests: unit tests of the domain rules, sign-in tests, and tests that start the whole module and call the REST API
+85 tests: unit tests of the domain rules, sign-in tests, and tests that start the whole module and call the REST API
 the way the React app does. They also pass against a real MySQL 8 server. Each test name starts with the test case ID from the functional test plan
 (`docs/phase-2/functional-test-plan.docx`), e.g. `TC-3.4 A file that is not a PDF is rejected`.
 

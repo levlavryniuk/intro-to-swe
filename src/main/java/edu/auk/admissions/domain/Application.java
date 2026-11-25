@@ -149,15 +149,24 @@ public class Application {
     }
 
     /** UC-5. Allowed at any time before a decision. */
+    public boolean canBeWithdrawn() {
+        return status == ApplicationStatus.SUBMITTED || status == ApplicationStatus.UNDER_REVIEW;
+    }
+
     public StatusChange withdraw(Applicant by, LocalDateTime now) {
         if (!by.canView(this)) {
             throw new BusinessRuleException("Only the applicant can withdraw this application.");
         }
-        if (status == null || status.isDecision() || status == ApplicationStatus.WITHDRAWN) {
+        if (!canBeWithdrawn()) {
             throw new BusinessRuleException("The application can no longer be withdrawn.");
         }
         condition = null;
         return recordChange(ApplicationStatus.WITHDRAWN, by, now);
+    }
+
+    /** UC-15. Admitted for good (accepted or enrolled) and the SIS has not confirmed a student record yet. */
+    public boolean needsSisTransfer() {
+        return !sisTransferDone && (status == ApplicationStatus.ACCEPTED || status == ApplicationStatus.ENROLLED);
     }
 
     /** UC-15. The SIS confirmed it created a student record. */

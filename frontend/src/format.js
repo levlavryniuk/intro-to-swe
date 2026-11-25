@@ -46,6 +46,6 @@ export function fmtSize(bytes) {
 export function fileProblem(file) {
   if (!file) return null;
   if (!(file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'))) return 'Choose a PDF file.';
-  if (file.size > MAX_FILE_BYTES) return `This file is ${fmtSize(file.size)}. The limit is 15 MB.`;
+  if (file.size > MAX_FILE_BYTES) return 'This file is larger than 15 MB.';
   return null;
 }

@@ -126,16 +126,29 @@ public class ApplicationService {
         applications.saveAndFlush(app);
 
         EmailMessage email = emailService.sendDecision(staff, app);
+        return new DecisionOutcome(app, email, transferIfDue(app));
+    }
 
-        String sisWarning = null;
-        if (status == ApplicationStatus.ACCEPTED && !app.isSisTransferDone()) {
-            if (transferToSis(app)) {
-                app.markTransferred();
-            } else {
-                sisWarning = "The SIS could not be reached. The transfer of this applicant is still pending.";
-            }
+    /** UC-15 again, for a transfer that failed earlier. No status change and no email. */
+    @Transactional
+    public DecisionOutcome retrySisTransfer(Long applicationId) {
+        Application app = get(applicationId);
+        if (!app.needsSisTransfer()) {
+            throw new BusinessRuleException("This application has no pending SIS transfer.");
         }
-        return new DecisionOutcome(app, email, sisWarning);
+        return new DecisionOutcome(app, null, transferIfDue(app));
+    }
+
+    /** Returns a warning when the transfer is due but the SIS could not take it. */
+    private String transferIfDue(Application app) {
+        if (!app.needsSisTransfer()) {
+            return null;
+        }
+        if (transferToSis(app)) {
+            app.markTransferred();
+            return null;
+        }
+        return "The SIS could not be reached. The transfer of this applicant is still pending.";
     }
 
     private boolean transferToSis(Application app) {

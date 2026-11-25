@@ -153,6 +153,16 @@ class VisitorApiTest extends ApiTestBase {
     }
 
     @Test
+    @DisplayName("TC-2.6 Registration for an event that has already started is refused")
+    void pastEventClosed() throws Exception {
+        Event past = events.create(uniqueName("Past open day"), LocalDateTime.now().minusHours(1), "Campus", null);
+        postJson("/api/public/events/" + past.getId() + "/registrations",
+                registration("Late", uniqueEmail("late"), false), null)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("This event has already started, so registration is closed."));
+    }
+
+    @Test
     @DisplayName("TC-A.1 A visitor cannot reach the applicant or staff API")
     void visitorBlocked() throws Exception {
         mvc.perform(get("/api/staff/applications")).andExpect(status().isUnauthorized());

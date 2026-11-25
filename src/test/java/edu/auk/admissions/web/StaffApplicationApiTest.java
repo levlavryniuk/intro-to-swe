@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import edu.auk.admissions.domain.Program;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -198,6 +199,37 @@ class StaffApplicationApiTest extends ApiTestBase {
                 .andExpect(jsonPath("$.application.status").value("ACCEPTED"))
                 .andExpect(jsonPath("$.application.sisTransferDone").value(false))
                 .andExpect(jsonPath("$.sisWarning").value(containsString("pending")));
+    }
+
+    @Test
+    @DisplayName("TC-15.4 A pending transfer can be retried without changing the status or emailing again")
+    void sisRetry() throws Exception {
+        long id = submitApplication(newApplicant(), openProgram());
+        when(sis.sendAcceptedApplicant(any())).thenReturn(false);
+        recordDecision(id, "ACCEPTED", null).andExpect(jsonPath("$.application.sisTransferDone").value(false));
+
+        when(sis.sendAcceptedApplicant(any())).thenReturn(true);
+        postJson(URL + "/" + id + "/sis-transfer", Map.of(), asStaff())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.application.status").value("ACCEPTED"))
+                .andExpect(jsonPath("$.application.sisTransferDone").value(true))
+                .andExpect(jsonPath("$.sisWarning").doesNotExist());
+        verify(mail).send(any()); // only the decision email, nothing for the retry
+
+        postJson(URL + "/" + id + "/sis-transfer", Map.of(), asStaff())
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    @DisplayName("TC-15.5 A conditional offer that goes straight to Enrolled is passed to the SIS")
+    void sisOnEnrolledFromConditional() throws Exception {
+        long id = submitApplication(newApplicant(), openProgram());
+        recordDecision(id, "CONDITIONAL_OFFER", "Final certificate").andExpect(status().isOk());
+        verify(sis, never()).sendAcceptedApplicant(any());
+        recordDecision(id, "ENROLLED", null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.application.sisTransferDone").value(true));
+        verify(sis).sendAcceptedApplicant(any());
     }
 
     @Test

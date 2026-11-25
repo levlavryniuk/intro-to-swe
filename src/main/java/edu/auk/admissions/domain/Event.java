@@ -51,6 +51,9 @@ public class Event {
 
     /** UC-2. Refuses a second registration with the same email address. */
     public EventRegistration register(Lead lead, LocalDateTime now) {
+        if (!now.isBefore(startsAt)) {
+            throw new BusinessRuleException("This event has already started, so registration is closed.");
+        }
         boolean alreadyRegistered = registrations.stream()
                 .anyMatch(r -> r.getLead().getEmail().equals(lead.getEmail()));
         if (alreadyRegistered) {

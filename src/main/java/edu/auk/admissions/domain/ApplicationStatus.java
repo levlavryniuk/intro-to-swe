@@ -27,9 +27,4 @@ public enum ApplicationStatus {
     public Stage stage() {
         return stage;
     }
-
-    /** True once staff have recorded a decision; the applicant can then no longer withdraw (UC-5). */
-    public boolean isDecision() {
-        return this != SUBMITTED && this != UNDER_REVIEW && this != WITHDRAWN;
-    }
 }

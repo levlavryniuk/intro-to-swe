@@ -5,6 +5,7 @@ import edu.auk.admissions.domain.InterestLevel;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -85,7 +86,8 @@ public final class Requests {
 
     public record EventRequest(
             @NotBlank(message = "Enter the event name.") @Size(max = 200) String name,
-            @NotNull(message = "Enter the date and time.") LocalDateTime startsAt,
+            @NotNull(message = "Enter the date and time.")
+            @Future(message = "Choose a date and time in the future.") LocalDateTime startsAt,
             @Size(max = 300) String location,
             @Size(max = 500) String onlineLink) {
     }

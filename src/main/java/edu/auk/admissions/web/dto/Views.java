@@ -94,11 +94,10 @@ public final class Views {
                                     List<StatusChangeView> decisionLog) {
         public static ApplicationDetail of(Application a, LocalDate today) {
             ApplicationStatus s = a.getStatus();
-            boolean canWithdraw = s == ApplicationStatus.SUBMITTED || s == ApplicationStatus.UNDER_REVIEW;
             return new ApplicationDetail(a.getId(), a.getApplicant().getName(), a.getApplicant().getEmail(),
                     ProgramView.of(a.getProgram(), today), s, s == null ? null : s.stage(), a.getCondition(),
                     a.getPhone(), a.getAddress(), a.getLastSchool(), a.getGraduationYear(), a.getGradeAverage(),
-                    a.getSubmittedAt(), a.isSisTransferDone(), a.canBeEdited(today), canWithdraw,
+                    a.getSubmittedAt(), a.isSisTransferDone(), a.canBeEdited(today), a.canBeWithdrawn(),
                     a.getDocuments().stream().map(DocumentView::of).toList(),
                     a.getStatusChanges().stream().map(StatusChangeView::of).toList());
         }

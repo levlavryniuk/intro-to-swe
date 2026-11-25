@@ -6,10 +6,13 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDateTime;
 
-/** Records that one lead registered for one event, and when. */
+/** Records that one lead registered for one event, and when. The database refuses a second one. */
 @Entity
+@Table(uniqueConstraints = @UniqueConstraint(columnNames = {"event_id", "lead_id"}))
 public class EventRegistration {
 
     @Id

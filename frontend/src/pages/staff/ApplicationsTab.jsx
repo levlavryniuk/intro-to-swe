@@ -106,6 +106,18 @@ function ReviewPanel({ application: a, onEmail, onDecided }) {
     onDecided(res.data.application);
   }
 
+  // UC-15: try the SIS again after it could not be reached. No status change, no email.
+  async function retrySis() {
+    const res = await api.post(`/api/staff/applications/${a.id}/sis-transfer`);
+    if (!res.ok) {
+      setMessage({ text: res.data.message, kind: 'err' });
+      return;
+    }
+    setWarning(res.data.sisWarning);
+    setMessage(res.data.sisWarning ? {} : { text: 'The applicant was transferred to the SIS.', kind: 'ok' });
+    onDecided(res.data.application);
+  }
+
   const conditionError = message.kind === 'err' && status === 'CONDITIONAL_OFFER' && /condition/i.test(message.text)
     ? message.text : undefined;
 
@@ -123,7 +135,9 @@ function ReviewPanel({ application: a, onEmail, onDecided }) {
           <dt>Grade average</dt><dd>{a.gradeAverage}</dd>
           <dt>Submitted</dt><dd>{fmtDateTime(a.submittedAt)}</dd>
           {(a.status === 'ACCEPTED' || a.status === 'ENROLLED') && (
-            <><dt>SIS transfer</dt><dd>{a.sisTransferDone ? 'Done' : 'Pending'}</dd></>
+            <><dt>SIS transfer</dt><dd>{a.sisTransferDone ? 'Done' : (
+              <>Pending <button type="button" className="small secondary" onClick={retrySis}>Retry transfer</button></>
+            )}</dd></>
           )}
         </dl>
       </section>
@@ -143,13 +157,15 @@ function ReviewPanel({ application: a, onEmail, onDecided }) {
           <h2 style={{ marginTop: 20 }}>Decision log</h2>
           <div className="table-wrap">
             <table>
-              <thead><tr><th scope="col">When</th><th scope="col">From</th><th scope="col">To</th><th scope="col">By</th></tr></thead>
+              <thead><tr><th scope="col">When</th><th scope="col">Change</th><th scope="col">By</th></tr></thead>
               <tbody>
                 {a.decisionLog.map((c, i) => (
                   <tr key={i}>
                     <td>{fmtDateTime(c.changedAt)}</td>
-                    <td>{c.oldStatus ? <StatusBadge status={c.oldStatus} /> : '-'}</td>
-                    <td><StatusBadge status={c.newStatus} /></td>
+                    <td>
+                      {c.oldStatus && <><StatusBadge status={c.oldStatus} /> <span aria-label="to">→</span> </>}
+                      <StatusBadge status={c.newStatus} />
+                    </td>
                     <td>{c.changedBy}</td>
                   </tr>
                 ))}

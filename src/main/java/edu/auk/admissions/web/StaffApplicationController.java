@@ -83,6 +83,14 @@ public class StaffApplicationController {
                 EmailView.of(outcome.email()), outcome.sisWarning());
     }
 
+    /** UC-15 retry when the SIS could not be reached at the time of the decision. */
+    @PostMapping("/{id}/sis-transfer")
+    DecisionResult retrySisTransfer(@PathVariable Long id) {
+        DecisionOutcome outcome = applicationService.retrySisTransfer(id);
+        return new DecisionResult(ApplicationDetail.of(outcome.application(), LocalDate.now(clock)), null,
+                outcome.sisWarning());
+    }
+
     @PostMapping("/{id}/email")
     EmailView emailApplicant(@PathVariable Long id, @Valid @RequestBody EmailRequest req) {
         return EmailView.of(emailService.sendToApplicant(currentUser.staff(), applicationService.get(id),

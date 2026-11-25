@@ -16,7 +16,19 @@ public class LoggingMailGateway implements MailGateway {
 
     @Override
     public DeliveryStatus send(EmailMessage message) {
-        log.info("EMAIL to={} subject=\"{}\"\n{}", message.getRecipientEmail(), message.getSubject(), message.getBody());
+        String kind = message.isDecisionEmail() ? "decision"
+                : message.getLead() != null ? "to lead" : "to applicant";
+        String from = message.getSender() != null ? message.getSender().getName() : "system";
+        log.info("""
+                MailGateway.send(EmailMessage) called -> LoggingMailGateway (mail service not connected, nothing delivered)
+                  type    : {}
+                  from    : {}
+                  to      : {}
+                  subject : {}
+                  body    :
+                {}
+                  result  : SENT (simulated)""",
+                kind, from, message.getRecipientEmail(), message.getSubject(), message.getBody());
         return DeliveryStatus.SENT;
     }
 }

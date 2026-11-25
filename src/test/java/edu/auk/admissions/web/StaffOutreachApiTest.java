@@ -234,6 +234,15 @@ class StaffOutreachApiTest extends ApiTestBase {
     }
 
     @Test
+    @DisplayName("TC-12.5 An event dated in the past is refused")
+    void pastEventRefused() throws Exception {
+        postJson("/api/staff/events", Map.of("name", "Too late", "startsAt", "2020-05-01T11:00:00",
+                "location", "Campus"), asStaff())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.startsAt").value("Choose a date and time in the future."));
+    }
+
+    @Test
     @DisplayName("TC-12.4 An event with no registrations shows an empty list")
     void emptyRegistrations() throws Exception {
         Event event = upcomingEvent();

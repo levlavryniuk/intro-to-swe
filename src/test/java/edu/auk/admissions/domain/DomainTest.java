@@ -223,6 +223,20 @@ class DomainTest {
         assertThatThrownBy(() -> event.register(new Lead("Again", "IN@example.com", true), NOW))
                 .isInstanceOf(BusinessRuleException.class);
         assertThat(event.optedInLeads()).containsExactly(in);
+        assertThatThrownBy(() -> event.register(new Lead("Late", "late@example.com", true), NOW.plusDays(3)))
+                .isInstanceOf(BusinessRuleException.class);
+    }
+
+    @Test
+    @DisplayName("UC-15 transfer is due once accepted or enrolled, until the SIS confirms it")
+    void sisTransferDue() {
+        Application app = submitted();
+        app.changeStatus(ApplicationStatus.CONDITIONAL_OFFER, "Certificate", staff, NOW);
+        assertThat(app.needsSisTransfer()).isFalse();
+        app.changeStatus(ApplicationStatus.ENROLLED, null, staff, NOW);
+        assertThat(app.needsSisTransfer()).isTrue();
+        app.markTransferred();
+        assertThat(app.needsSisTransfer()).isFalse();
     }
 
     private Application submitted() {
