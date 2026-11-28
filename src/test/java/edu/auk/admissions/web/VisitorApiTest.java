@@ -80,6 +80,20 @@ class VisitorApiTest extends ApiTestBase {
         assertThat(lead.isPromotionalOptIn()).as("latest choice wins").isFalse();
     }
 
+    /** Passes @Email (local part 60, domain labels of 60) but is 308 characters long. */
+    static String tooLongEmail() {
+        String label = "d".repeat(60);
+        return "a".repeat(60) + "@" + label + "." + label + "." + label + "." + label + ".com";
+    }
+
+    @Test
+    @DisplayName("TC-1.7 An email address over 254 characters is reported on the email field")
+    void tooLongEmailInquiry() throws Exception {
+        postJson("/api/public/inquiries", inquiry("Olena", tooLongEmail(), openProgram().getId(), false), null)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.email").value("Use at most 254 characters."));
+    }
+
     // ---- UC-2 Register for Event ----
 
     private Map<String, Object> registration(String name, String email, boolean optIn) {
@@ -113,6 +127,15 @@ class VisitorApiTest extends ApiTestBase {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.name").exists())
                 .andExpect(jsonPath("$.fieldErrors.email").exists());
+    }
+
+    @Test
+    @DisplayName("TC-2.7 A registration with an email address over 254 characters is reported on the email field")
+    void tooLongEmailRegistration() throws Exception {
+        Event event = upcomingEvent();
+        postJson("/api/public/events/" + event.getId() + "/registrations", registration("Taras", tooLongEmail(), false), null)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.email").value("Use at most 254 characters."));
     }
 
     @Test

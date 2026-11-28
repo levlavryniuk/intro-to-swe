@@ -80,6 +80,10 @@ public class PublicController {
     @PostMapping("/accounts")
     @ResponseStatus(HttpStatus.CREATED)
     MessageView signUp(@Valid @RequestBody SignUpRequest req) {
+        if (!req.passwordFitsBcrypt()) {
+            throw new FieldValidationException("password",
+                    "The password is too long. Use fewer characters (letters outside the Latin alphabet count double).");
+        }
         accountService.signUpApplicant(req.name(), req.email(), req.password());
         return new MessageView("Your account is ready. You can sign in now.", true);
     }

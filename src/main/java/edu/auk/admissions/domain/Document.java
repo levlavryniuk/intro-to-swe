@@ -16,6 +16,8 @@ public class Document {
     /** 15 MB, to allow for scanned documents (FR-03). */
     public static final long MAX_SIZE_BYTES = 15L * 1024 * 1024;
     public static final String PDF_CONTENT_TYPE = "application/pdf";
+    /** Column length of fileName; DocumentStorage shortens longer names. */
+    public static final int MAX_FILE_NAME = 255;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -28,7 +30,7 @@ public class Document {
     @Column(nullable = false)
     private DocumentType type;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = MAX_FILE_NAME)
     private String fileName;
 
     @Column(nullable = false)

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../api.js';
 import { Message, resultMessage } from '../../components.jsx';
 import { fmtDateTime } from '../../format.js';
@@ -8,9 +8,12 @@ export default function InquiriesTab({ programs, onEmail }) {
   const [programId, setProgramId] = useState('');
   const [inquiries, setInquiries] = useState(null);
   const [message, setMessage] = useState({});
+  const lastLoad = useRef(0);
 
   const load = useCallback(async () => {
+    const thisLoad = ++lastLoad.current;
     const res = await api.get(`/api/staff/inquiries${programId ? `?programId=${programId}` : ''}`);
+    if (thisLoad !== lastLoad.current) return; // the filter changed meanwhile; a newer answer is on its way
     if (res.ok) setInquiries(res.data);
     else setMessage({ text: res.data.message, kind: 'err' });
   }, [programId]);
@@ -45,7 +48,7 @@ export default function InquiriesTab({ programs, onEmail }) {
         </div>
       </div>
       <Message {...message} />
-      {inquiries === null && <p className="empty">Loading…</p>}
+      {inquiries === null && message.kind !== 'err' && <p className="empty">Loading…</p>}
       {inquiries?.length === 0 && <p className="empty">No inquiries match this filter.</p>}
       {inquiries?.length > 0 && (
         <div className="table-wrap">

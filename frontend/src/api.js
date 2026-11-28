@@ -6,6 +6,23 @@ function csrfToken() {
   return match ? decodeURIComponent(match[1]) : '';
 }
 
+// Called when an API call answers 401, so an expired session sends the user back to sign in (see auth.jsx).
+let unauthorizedHandler = null;
+
+export function onUnauthorized(handler) {
+  unauthorizedHandler = handler;
+}
+
+/** A body that is not JSON is shown only when it is a short line of plain text (not an HTML error page). */
+function plainTextMessage(response, text) {
+  const type = response.headers.get('Content-Type') || '';
+  const trimmed = text.trim();
+  if (type.startsWith('text/plain') && trimmed.length > 0 && trimmed.length <= 200 && !trimmed.includes('<')) {
+    return trimmed;
+  }
+  return undefined;
+}
+
 async function request(method, url, body) {
   const headers = { Accept: 'application/json' };
   const options = { method, headers, credentials: 'same-origin' };
@@ -30,14 +47,25 @@ async function request(method, url, body) {
   try {
     data = text ? JSON.parse(text) : {};
   } catch {
-    data = { message: text };
+    data = { message: plainTextMessage(response, text) };
+  }
+  if (data === null || typeof data !== 'object') {
+    data = {};
   }
   if (!response.ok && !data.message) {
-    data.message = {
-      401: 'Please sign in first.',
-      403: 'You do not have access to this.',
-      413: 'Each file must be a PDF of at most 15 MB.',
-    }[response.status] || `Something went wrong (${response.status}).`;
+    if (response.status === 403 && method !== 'GET') {
+      // A missing or stale CSRF token looks like this.
+      data.message = 'Your session has expired or the page is out of date. Reload the page and try again.';
+    } else {
+      data.message = {
+        401: 'Please sign in first.',
+        403: 'You do not have access to this.',
+        413: 'Each file must be a PDF of at most 15 MB.',
+      }[response.status] || `Something went wrong (${response.status}).`;
+    }
+  }
+  if (response.status === 401 && url.startsWith('/api/') && unauthorizedHandler) {
+    unauthorizedHandler();
   }
   return { ok: response.ok, status: response.status, data };
 }

@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -72,19 +73,36 @@ public class DocumentStorage {
         return new Document(type, fileName, Document.PDF_CONTENT_TYPE, pdf.length, storedName);
     }
 
-    /** Keeps only the last path segment of what the browser sent, e.g. "C:\\scans\\essay.pdf" becomes "essay.pdf". */
-    private static String cleanFileName(String original, String fallback) {
+    /**
+     * Keeps only the last path segment of what the browser sent, e.g. "C:\\scans\\essay.pdf" becomes "essay.pdf",
+     * drops control characters, and shortens the name to the column length, keeping the ".pdf" ending.
+     * The name is only shown to people; the file itself is stored under a random name.
+     */
+    static String cleanFileName(String original, String fallback) {
         if (original == null || original.isBlank()) {
             return fallback;
         }
         String name = original.substring(Math.max(original.lastIndexOf('/'), original.lastIndexOf('\\')) + 1);
-        return name.isBlank() ? fallback : name;
+        name = name.replaceAll("\\p{Cntrl}", "").strip();
+        if (name.isBlank()) {
+            return fallback;
+        }
+        if (name.length() <= Document.MAX_FILE_NAME) {
+            return name;
+        }
+        String ending = name.toLowerCase(Locale.ROOT).endsWith(".pdf") ? name.substring(name.length() - 4) : "";
+        int cut = Document.MAX_FILE_NAME - ending.length();
+        if (Character.isHighSurrogate(name.charAt(cut - 1))) {
+            cut--;
+        }
+        return name.substring(0, cut) + ending;
     }
 
+    /** Where the file of a document is. 404 when the row exists but the file is gone from the disk. */
     public Path pathOf(Document document) {
         Path path = root.resolve(document.getStoragePath()).normalize();
-        if (!path.startsWith(root)) {
-            throw new NotFoundException("Document not found.");
+        if (!path.startsWith(root) || !Files.isRegularFile(path)) {
+            throw new NotFoundException("The file of this document could not be found. Ask the applicant to upload it again.");
         }
         return path;
     }

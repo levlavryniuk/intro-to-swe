@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.util.Locale;
 
 /** A prospective student who sent an inquiry or registered for an event. One lead per email address. */
 @Entity
@@ -34,7 +35,7 @@ public class Lead {
     }
 
     public static String normalizeEmail(String email) {
-        return email == null ? null : email.trim().toLowerCase();
+        return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
     }
 
     /** The latest form the lead sent decides the name we use and the opt-in. */

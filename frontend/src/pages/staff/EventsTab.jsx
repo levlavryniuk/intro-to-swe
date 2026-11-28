@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { api } from '../../api.js';
 import { Field, Message, resultMessage } from '../../components.jsx';
 import { fmtDateTime } from '../../format.js';
@@ -12,16 +12,22 @@ export default function EventsTab({ events, reloadEvents, onEmail }) {
   const [message, setMessage] = useState({});
   const [selected, setSelected] = useState(null);
   const [registrations, setRegistrations] = useState(null);
+  const [registrationsError, setRegistrationsError] = useState(null);
   const [listMessage, setListMessage] = useState({});
+  const [sending, setSending] = useState(false);
+  const shownEventId = useRef(null);
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
 
   async function create(e) {
     e.preventDefault();
+    if (sending) return;
+    setSending(true);
     const res = await api.post('/api/staff/events', {
       ...form,
       // datetime-local gives "2026-11-01T10:00"; the API expects seconds too.
       startsAt: form.startsAt ? (form.startsAt.length === 16 ? `${form.startsAt}:00` : form.startsAt) : null,
     });
+    setSending(false);
     setErrors(res.ok ? {} : res.data.fieldErrors || {});
     setMessage(resultMessage(res, 'Event created. It now appears on the public events page.'));
     if (res.ok) {
@@ -30,17 +36,29 @@ export default function EventsTab({ events, reloadEvents, onEmail }) {
     }
   }
 
-  async function showRegistrations(event) {
+  function showRegistrations(event) {
+    if (selected?.id !== event.id) {
+      // Do not show the previous event's list under this event's name while loading.
+      setRegistrations(null);
+      setRegistrationsError(null);
+    }
     setSelected(event);
     setListMessage({});
+    loadRegistrations(event);
+  }
+
+  async function loadRegistrations(event) {
+    shownEventId.current = event.id;
     const res = await api.get(`/api/staff/events/${event.id}/registrations`);
-    setRegistrations(res.ok ? res.data : []);
+    if (shownEventId.current !== event.id) return; // another event was chosen meanwhile
+    setRegistrations(res.ok ? res.data : null);
+    setRegistrationsError(res.ok ? null : `The registrations could not be loaded. ${res.data.message}`);
   }
 
   async function removeOptIn(leadId) {
     const res = await api.post(`/api/staff/leads/${leadId}/remove-opt-in`);
     setListMessage({ text: res.data.message, kind: res.ok ? (res.data.changed ? 'ok' : 'warn') : 'err' });
-    showRegistrations(selected);
+    loadRegistrations(selected);
   }
 
   return (
@@ -55,7 +73,7 @@ export default function EventsTab({ events, reloadEvents, onEmail }) {
             <Field label="Location" value={form.location} onChange={set('location')} error={errors.location} />
             <Field label="Or online link" type="url" placeholder="https://" value={form.onlineLink} onChange={set('onlineLink')}
                    error={errors.onlineLink} />
-            <div className="actions"><button type="submit">Create event</button></div>
+            <div className="actions"><button type="submit" disabled={sending}>Create event</button></div>
             <Message {...message} />
           </form>
         </section>
@@ -81,12 +99,13 @@ export default function EventsTab({ events, reloadEvents, onEmail }) {
           )}
         </section>
       </div>
-      {selected && registrations && (
+      {selected && (registrations || registrationsError) && (
         <section className="card">
           <h2>Registrations: {selected.name}</h2>
           <Message {...listMessage} />
-          {registrations.length === 0 && <p className="empty">Nobody has registered yet.</p>}
-          {registrations.length > 0 && (
+          <Message text={registrationsError} kind="err" />
+          {registrations?.length === 0 && <p className="empty">Nobody has registered yet.</p>}
+          {registrations?.length > 0 && (
             <div className="table-wrap">
               <table>
                 <thead>

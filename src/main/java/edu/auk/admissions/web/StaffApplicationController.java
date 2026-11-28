@@ -15,6 +15,8 @@ import edu.auk.admissions.web.dto.Views.ApplicationSummary;
 import edu.auk.admissions.web.dto.Views.DecisionResult;
 import edu.auk.admissions.web.dto.Views.EmailView;
 import jakarta.validation.Valid;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
@@ -67,12 +69,14 @@ public class StaffApplicationController {
     @GetMapping("/{id}/documents/{type}")
     ResponseEntity<Resource> document(@PathVariable Long id, @PathVariable DocumentType type) {
         Document doc = applicationService.document(id, type);
+        Path file = storage.pathOf(doc); // 404 when the file is missing on disk
+        // Opened in the browser's PDF viewer (UC-8). The UTF-8 form (filename*=) keeps Cyrillic names.
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.inline().filename(doc.getFileName()).build().toString())
+                        ContentDisposition.inline().filename(doc.getFileName(), StandardCharsets.UTF_8).build().toString())
                 .header("X-Content-Type-Options", "nosniff")
-                .body(new FileSystemResource(storage.pathOf(doc)));
+                .body(new FileSystemResource(file));
     }
 
     @PostMapping("/{id}/status")

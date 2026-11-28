@@ -11,11 +11,15 @@ export default function SignUpPage() {
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState(null);
   const [done, setDone] = useState(false);
+  const [sending, setSending] = useState(false);
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
 
   async function submit(e) {
     e.preventDefault();
+    if (sending) return;
+    setSending(true);
     const res = await api.post('/api/public/accounts', form);
+    setSending(false);
     setErrors(res.ok ? {} : res.data.fieldErrors || {});
     setMessage(res.ok ? null : res.data.message);
     if (res.ok) {
@@ -41,7 +45,7 @@ export default function SignUpPage() {
           <Field label="Email address" type="email" value={form.email} onChange={set('email')} autoComplete="email" error={errors.email} />
           <Field label="Password" hint="(at least 8 characters)" type="password" value={form.password} onChange={set('password')}
                  autoComplete="new-password" error={errors.password} />
-          <div className="actions"><button type="submit">Create account</button></div>
+          <div className="actions"><button type="submit" disabled={sending}>Create account</button></div>
           <Message text={message} kind="err" />
         </form>
       )}

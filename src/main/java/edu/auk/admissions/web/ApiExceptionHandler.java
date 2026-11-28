@@ -3,9 +3,11 @@ package edu.auk.admissions.web;
 import edu.auk.admissions.domain.BusinessRuleException;
 import edu.auk.admissions.service.NotFoundException;
 import edu.auk.admissions.web.dto.Views.ErrorView;
+import jakarta.persistence.OptimisticLockException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -19,6 +21,9 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 /** Turns errors into JSON messages that say how to fix the problem (NFR-04, NFR-06). */
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+    static final String CHANGED_MEANWHILE =
+            "Someone else changed this application at the same time. Reload and try again.";
 
     @ExceptionHandler(BindException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
@@ -51,6 +56,13 @@ public class ApiExceptionHandler {
     @ResponseStatus(HttpStatus.CONFLICT)
     ErrorView conflict(DataIntegrityViolationException e) {
         return new ErrorView("This conflicts with data that already exists. Reload the page and try again.");
+    }
+
+    /** Two requests changed the same application at the same time (Application has a @Version). */
+    @ExceptionHandler({OptimisticLockingFailureException.class, OptimisticLockException.class})
+    @ResponseStatus(HttpStatus.CONFLICT)
+    ErrorView changedMeanwhile(Exception e) {
+        return new ErrorView(CHANGED_MEANWHILE);
     }
 
     @ExceptionHandler(NotFoundException.class)

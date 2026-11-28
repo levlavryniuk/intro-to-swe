@@ -1,0 +1,13 @@
+diff --git a/Core_Platform_Admin_App/backend/src/main/java/dev/coreplatform/IntegrationApi.java b/Core_Platform_Admin_App/backend/src/main/java/dev/coreplatform/IntegrationApi.java
+index b0793b1..93bc058 100644
+--- a/Core_Platform_Admin_App/backend/src/main/java/dev/coreplatform/IntegrationApi.java
++++ b/Core_Platform_Admin_App/backend/src/main/java/dev/coreplatform/IntegrationApi.java
+@@ -34,7 +34,7 @@ public class IntegrationApi {
+         try { user=access.moduleActor(token,module); } catch(ResponseStatusException e) { return Map.of("active",false); }
+         var permissions=access.permissions(user);
+         if(!permissions.contains("modules."+module)) return Map.of("active",false);
+-        return Map.of("active",true,"sub",token.getSubject(),"exp",token.getExpiresAt().getEpochSecond(),"role",user.get("role"),"permissions",permissions,"module",module);
++        return Map.of("active",true,"sub",token.getSubject(),"exp",token.getExpiresAt().getEpochSecond(),"role",user.get("role"),"permissions",permissions,"module",module,"email",user.get("email"),"name",user.get("name"));
+     }
+     public record Launch(@jakarta.validation.constraints.NotBlank String code) {}
+     public record Exchange(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max=128) String ticket) { @Override public String toString() { return "Exchange[REDACTED]"; } }

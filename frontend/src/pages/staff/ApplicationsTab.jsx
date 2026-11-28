@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../api.js';
 import { Field, Message, StatusBadge } from '../../components.jsx';
 import { DOC_LABELS, STAFF_STATUSES, STATUS_LABELS, fmtDateTime, fmtSize } from '../../format.js';
@@ -10,14 +10,21 @@ export default function ApplicationsTab({ programs, onEmail }) {
   const [list, setList] = useState(null);
   const [selected, setSelected] = useState(null);
   const [error, setError] = useState(null);
+  const lastLoad = useRef(0);
 
   const load = useCallback(async () => {
     const params = new URLSearchParams();
     if (programId) params.set('programId', programId);
     if (status) params.set('status', status);
+    const thisLoad = ++lastLoad.current;
     const res = await api.get(`/api/staff/applications?${params}`);
-    if (res.ok) setList(res.data);
-    else setError(res.data.message);
+    if (thisLoad !== lastLoad.current) return; // the filters changed meanwhile; a newer answer is on its way
+    if (res.ok) {
+      setList(res.data);
+      setError(null);
+    } else {
+      setError(res.data.message);
+    }
   }, [programId, status]);
 
   useEffect(() => {
@@ -50,7 +57,7 @@ export default function ApplicationsTab({ programs, onEmail }) {
         </div>
       </div>
       <Message text={error} kind="err" />
-      {list === null && <p className="empty">Loading…</p>}
+      {list === null && !error && <p className="empty">Loading…</p>}
       {list?.length === 0 && <p className="empty">No applications match these filters.</p>}
       {list?.length > 0 && (
         <div className="table-wrap">
@@ -85,14 +92,19 @@ function ReviewPanel({ application: a, onEmail, onDecided }) {
   const [condition, setCondition] = useState(a.condition || '');
   const [message, setMessage] = useState({});
   const [warning, setWarning] = useState(null);
+  // True while a decision or an SIS retry is being sent, so a double click does not send it twice.
+  const [busy, setBusy] = useState(false);
   const withdrawn = a.status === 'WITHDRAWN';
 
   async function save(e) {
     e.preventDefault();
+    if (busy) return;
+    setBusy(true);
     const res = await api.post(`/api/staff/applications/${a.id}/status`, {
       status,
       condition: status === 'CONDITIONAL_OFFER' ? condition : null,
     });
+    setBusy(false);
     if (!res.ok) {
       setMessage({ text: res.data.message, kind: 'err' });
       return;
@@ -108,7 +120,10 @@ function ReviewPanel({ application: a, onEmail, onDecided }) {
 
   // UC-15: try the SIS again after it could not be reached. No status change, no email.
   async function retrySis() {
+    if (busy) return;
+    setBusy(true);
     const res = await api.post(`/api/staff/applications/${a.id}/sis-transfer`);
+    setBusy(false);
     if (!res.ok) {
       setMessage({ text: res.data.message, kind: 'err' });
       return;
@@ -136,7 +151,7 @@ function ReviewPanel({ application: a, onEmail, onDecided }) {
           <dt>Submitted</dt><dd>{fmtDateTime(a.submittedAt)}</dd>
           {(a.status === 'ACCEPTED' || a.status === 'ENROLLED') && (
             <><dt>SIS transfer</dt><dd>{a.sisTransferDone ? 'Done' : (
-              <>Pending <button type="button" className="small secondary" onClick={retrySis}>Retry transfer</button></>
+              <>Pending <button type="button" className="small secondary" onClick={retrySis} disabled={busy}>Retry transfer</button></>
             )}</dd></>
           )}
         </dl>
@@ -187,7 +202,7 @@ function ReviewPanel({ application: a, onEmail, onDecided }) {
                        onChange={(e) => setCondition(e.target.value)} error={conditionError} />
               )}
               <p className="hint">The applicant is emailed automatically.</p>
-              <div className="actions"><button type="submit">Save status</button></div>
+              <div className="actions"><button type="submit" disabled={busy}>Save status</button></div>
               <Message {...message} />
               <Message text={warning} kind="warn" />
             </form>

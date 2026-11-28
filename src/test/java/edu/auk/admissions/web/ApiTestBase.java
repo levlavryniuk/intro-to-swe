@@ -6,6 +6,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.auk.admissions.domain.DeliveryStatus;
@@ -145,6 +146,7 @@ abstract class ApiTestBase {
                         .file(pdf("transcript")).file(pdf("proofOfIdentity")).file(pdf("motivationEssay"))
                         .param("programId", program.getId().toString())
                         .with(asApplicant(applicantEmail)).with(csrf()))
+                .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return json.readTree(body).path("application").path("id").asLong();
     }
