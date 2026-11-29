@@ -111,6 +111,17 @@ public final class Views {
         }
     }
 
+    /**
+     * A decision email as the applicant sees it (UC-6). Leaves out failureReason, which can hold internal
+     * details such as SMTP hosts or Core Platform error pages; staff see it in EmailView.
+     */
+    public record ApplicantEmailView(Long id, String subject, String body, DeliveryStatus status,
+                                     LocalDateTime sentAt) {
+        public static ApplicantEmailView of(EmailMessage m) {
+            return new ApplicantEmailView(m.getId(), m.getSubject(), m.getBody(), m.getStatus(), m.getSentAt());
+        }
+    }
+
     public record DecisionResult(ApplicationDetail application, EmailView email, String sisWarning) {
     }
 
@@ -160,6 +171,6 @@ public final class Views {
         }
     }
 
-    public record ApplicantStatusView(ApplicationDetail application, List<EmailView> decisionEmails) {
+    public record ApplicantStatusView(ApplicationDetail application, List<ApplicantEmailView> decisionEmails) {
     }
 }

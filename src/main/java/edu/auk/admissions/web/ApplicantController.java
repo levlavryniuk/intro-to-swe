@@ -11,7 +11,7 @@ import edu.auk.admissions.service.NotFoundException;
 import edu.auk.admissions.web.dto.Requests.ApplicationForm;
 import edu.auk.admissions.web.dto.Views.ApplicantStatusView;
 import edu.auk.admissions.web.dto.Views.ApplicationDetail;
-import edu.auk.admissions.web.dto.Views.EmailView;
+import edu.auk.admissions.web.dto.Views.ApplicantEmailView;
 import jakarta.validation.Valid;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -85,7 +85,7 @@ public class ApplicantController {
 
     private ApplicantStatusView statusView(Application app) {
         return new ApplicantStatusView(ApplicationDetail.of(app, LocalDate.now(clock)),
-                emailService.decisionEmailsFor(app).stream().map(EmailView::of).toList());
+                emailService.decisionEmailsFor(app).stream().map(ApplicantEmailView::of).toList());
     }
 
     private static ApplicationDetails details(ApplicationForm f) {

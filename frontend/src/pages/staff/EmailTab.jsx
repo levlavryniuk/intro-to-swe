@@ -8,16 +8,20 @@ export default function EmailTab({ programs, events, target, onClearTarget }) {
   const [mode, setMode] = useState(target ? 'one' : 'group');
   const [group, setGroup] = useState({ programId: '', eventId: '' });
   const [count, setCount] = useState(null);
+  const [countError, setCountError] = useState(null);
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState({});
   const [results, setResults] = useState(null);
   const [recent, setRecent] = useState([]);
+  const [recentError, setRecentError] = useState(null);
+  const [sending, setSending] = useState(false);
 
   const loadRecent = useCallback(async () => {
     const res = await api.get('/api/staff/emails');
     setRecent(res.ok ? res.data : []);
+    setRecentError(res.ok ? null : `The sent emails could not be loaded. ${res.data.message}`);
   }, []);
 
   useEffect(() => {
@@ -26,22 +30,31 @@ export default function EmailTab({ programs, events, target, onClearTarget }) {
 
   // UC-10 step 3: show how many opted-in leads the group email will reach.
   useEffect(() => {
+    setCountError(null);
     if (!group.programId && !group.eventId) {
       setCount(null);
-      return;
+      return undefined;
     }
+    let ignore = false; // an answer for a group that is no longer chosen is dropped
     const query = group.programId ? `programId=${group.programId}` : `eventId=${group.eventId}`;
-    api.get(`/api/staff/emails/recipients?${query}`).then((res) => setCount(res.ok ? res.data.count : null));
+    api.get(`/api/staff/emails/recipients?${query}`).then((res) => {
+      if (ignore) return;
+      setCount(res.ok ? res.data.count : null);
+      setCountError(res.ok ? null : `The number of recipients could not be loaded. ${res.data.message}`);
+    });
+    return () => { ignore = true; };
   }, [group]);
 
   async function send(e) {
     e.preventDefault();
+    if (sending) return;
     let res;
+    if (mode === 'one' && !target) {
+      setMessage({ text: 'Choose a person first with an Email button on the Inquiries, Applications or Events tab.', kind: 'err' });
+      return;
+    }
+    setSending(true);
     if (mode === 'one') {
-      if (!target) {
-        setMessage({ text: 'Choose a person first with an Email button on the Inquiries, Applications or Events tab.', kind: 'err' });
-        return;
-      }
       const url = target.kind === 'lead' ? `/api/staff/leads/${target.id}/email` : `/api/staff/applications/${target.id}/email`;
       res = await api.post(url, { subject, body });
     } else {
@@ -52,6 +65,7 @@ export default function EmailTab({ programs, events, target, onClearTarget }) {
         body,
       });
     }
+    setSending(false);
     setErrors(res.ok ? {} : res.data.fieldErrors || {});
     if (!res.ok) {
       setMessage({ text: res.data.message, kind: 'err' });
@@ -106,6 +120,7 @@ export default function EmailTab({ programs, events, target, onClearTarget }) {
                   {events.map((ev) => <option key={ev.id} value={ev.id}>{`${ev.name} (${fmtDate(ev.startsAt)})`}</option>)}
                 </Field>
               </div>
+              <Message text={countError} kind="err" />
               {count === 0 && <Message text="Nobody in this group has opted in to promotional email. Choose another group." kind="warn" />}
               {count > 0 && (
                 <Message text={`${count} ${count === 1 ? 'person' : 'people'} will get this email. Leads who did not opt in are left out.`} />
@@ -115,7 +130,7 @@ export default function EmailTab({ programs, events, target, onClearTarget }) {
 
           <Field label="Subject" maxLength={200} value={subject} onChange={(e) => setSubject(e.target.value)} error={errors.subject} />
           <Field label="Message" as="textarea" style={{ minHeight: 160 }} value={body} onChange={(e) => setBody(e.target.value)} error={errors.body} />
-          <div className="actions"><button type="submit">Send</button></div>
+          <div className="actions"><button type="submit" disabled={sending}>Send</button></div>
           <Message {...message} />
         </form>
         {results && (
@@ -136,7 +151,8 @@ export default function EmailTab({ programs, events, target, onClearTarget }) {
       </section>
       <section className="card">
         <h2>Recently sent</h2>
-        {recent.length === 0 && <p className="empty">No emails sent yet.</p>}
+        <Message text={recentError} kind="err" />
+        {!recentError && recent.length === 0 && <p className="empty">No emails sent yet.</p>}
         {recent.length > 0 && (
           <div className="table-wrap">
             <table>

@@ -9,6 +9,7 @@ const TEXT_FIELDS = ['phone', 'address', 'lastSchool', 'graduationYear', 'gradeA
 export default function ApplicantPage() {
   const [view, setView] = useState(undefined); // undefined: loading, null: no application yet
   const [programs, setPrograms] = useState([]);
+  const [programsError, setProgramsError] = useState(null);
   const [editing, setEditing] = useState(false);
   const [message, setMessage] = useState({});
 
@@ -20,7 +21,10 @@ export default function ApplicantPage() {
   }, []);
 
   useEffect(() => {
-    api.get('/api/public/programs').then((res) => setPrograms(res.ok ? res.data : []));
+    api.get('/api/public/programs').then((res) => {
+      setPrograms(res.ok ? res.data : []);
+      setProgramsError(res.ok ? null : `The list of programs could not be loaded. ${res.data.message}`);
+    });
     load();
   }, [load]);
 
@@ -47,7 +51,7 @@ export default function ApplicantPage() {
       {view === null && (
         <>
           <Message text="You have not applied yet. Fill in the form below to start your application." />
-          <ApplicationForm programs={programs} onSaved={(v) => saved(v, 'Your application was submitted.')} />
+          <ApplicationForm programs={programs} programsError={programsError} onSaved={(v) => saved(v, 'Your application was submitted.')} />
         </>
       )}
       {view && editing && (
@@ -60,7 +64,7 @@ export default function ApplicantPage() {
 }
 
 /** One form for a new application (UC-3) and for editing one (UC-4, when `current` is given). */
-function ApplicationForm({ programs = [], current, onSaved, onCancel }) {
+function ApplicationForm({ programs = [], programsError, current, onSaved, onCancel }) {
   const editMode = Boolean(current);
   const [fields, setFields] = useState(() =>
     Object.fromEntries(TEXT_FIELDS.map((f) => [f, current ? String(current[f]) : ''])));
@@ -122,7 +126,9 @@ function ApplicationForm({ programs = [], current, onSaved, onCancel }) {
               ))}
             </Field>
             {program && <div className="hint">Application deadline: {fmtDate(program.deadline)}</div>}
-            {!anyOpen && <Message text="No program is accepting applications right now." kind="warn" />}
+            {programsError
+              ? <Message text={programsError} kind="err" />
+              : !anyOpen && <Message text="No program is accepting applications right now." kind="warn" />}
           </>
         )}
 

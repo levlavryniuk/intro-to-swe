@@ -13,6 +13,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.OrderBy;
+import jakarta.persistence.Version;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -31,6 +32,14 @@ public class Application {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /**
+     * Optimistic locking: when two requests change the same application at the same time (staff decision
+     * and applicant edit or withdraw, or two staff members), the second one fails with 409 instead of
+     * silently overwriting the first. A primitive, so rows added by ddl-auto=update on MySQL get 0.
+     */
+    @Version
+    private long version;
+
     @OneToOne(optional = false)
     @JoinColumn(unique = true)
     private Applicant applicant;
@@ -47,6 +56,9 @@ public class Application {
     private String condition;
 
     private String phone;
+
+    /** The form allows 300 characters (Requests.ApplicationForm). */
+    @Column(length = 300)
     private String address;
     private String lastSchool;
     private int graduationYear;

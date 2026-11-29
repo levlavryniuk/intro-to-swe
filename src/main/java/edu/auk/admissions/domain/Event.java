@@ -28,8 +28,11 @@ public class Event {
     @Column(nullable = false)
     private LocalDateTime startsAt;
 
+    /** Lengths match Requests.EventRequest. */
+    @Column(length = 300)
     private String location;
 
+    @Column(length = 500)
     private String onlineLink;
 
     @OneToMany(mappedBy = "event", cascade = CascadeType.ALL, orphanRemoval = true)

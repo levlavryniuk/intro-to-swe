@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import edu.auk.admissions.domain.DeliveryStatus;
+import edu.auk.admissions.domain.EmailMessage;
 import edu.auk.admissions.domain.Event;
 import edu.auk.admissions.domain.Lead;
 import edu.auk.admissions.domain.Program;
@@ -181,6 +182,30 @@ class StaffOutreachApiTest extends ApiTestBase {
         }
     }
 
+    @Test
+    @DisplayName("TC-10.7 A very long mail error in a group email is shortened; the other emails are still recorded")
+    void groupLongFailure() throws Exception {
+        Program program = openProgram();
+        String good = uniqueEmail("good");
+        String bad = uniqueEmail("bad");
+        inquire("Good", good, program, true);
+        inquire("Bad", bad, program, true);
+        when(mail.send(argThat(m -> m != null && m.getRecipientEmail().equals(bad))))
+                .thenThrow(new IllegalStateException("550 rejected\n" + "z".repeat(3000)));
+
+        String body = postJson("/api/staff/emails/group",
+                Map.of("programId", program.getId(), "subject", "News", "body", "Hello"), asStaff())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sent").value(1))
+                .andExpect(jsonPath("$.failed").value(1))
+                .andReturn().getResponse().getContentAsString();
+        for (JsonNode result : json.readTree(body).get("results")) {
+            if (result.get("recipientEmail").asText().equals(bad)) {
+                assertThat(result.get("failureReason").asText()).startsWith("550 rejected z").hasSize(EmailMessage.MAX_FAILURE_REASON);
+            }
+        }
+    }
+
     // ---- UC-11 Remove Lead Opt-in ----
 
     @Test
@@ -231,6 +256,41 @@ class StaffOutreachApiTest extends ApiTestBase {
         postJson("/api/staff/events", Map.of("name", "No place", "startsAt", "2099-05-01T11:00:00"), asStaff())
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Enter a location or an online link."));
+    }
+
+    @Test
+    @DisplayName("TC-12.6 A 300-character location and a 450-character link, as the form allows, are saved")
+    void longLocationAndLink() throws Exception {
+        String location = "Campus, " + "b".repeat(292);
+        String link = "https://meet.example.com/" + "c".repeat(425);
+        postJson("/api/staff/events", Map.of("name", uniqueName("Long event"), "startsAt", "2099-05-03T10:00:00",
+                "location", location, "onlineLink", link), asStaff())
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.location").value(location))
+                .andExpect(jsonPath("$.onlineLink").value(link));
+        postJson("/api/staff/events", Map.of("name", uniqueName("Too long"), "startsAt", "2099-05-03T10:00:00",
+                "location", location + "x"), asStaff())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.location").exists());
+    }
+
+    @Test
+    @DisplayName("TC-12.7 An online link must start with http:// or https://")
+    void onlineLinkScheme() throws Exception {
+        for (String bad : new String[] {"javascript:alert(1)", "ftp://files.example.com", "meet.example.com/x",
+                "https://exa mple.com"}) {
+            postJson("/api/staff/events", Map.of("name", uniqueName("Bad link"), "startsAt", "2099-05-04T10:00:00",
+                    "onlineLink", bad), asStaff())
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors.onlineLink").value("Enter a link that starts with http:// or https://."));
+        }
+        postJson("/api/staff/events", Map.of("name", uniqueName("Good link"), "startsAt", "2099-05-04T10:00:00",
+                "location", "Campus", "onlineLink", ""), asStaff())
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.onlineLink").doesNotExist());
+        postJson("/api/staff/events", Map.of("name", uniqueName("Good link"), "startsAt", "2099-05-04T10:00:00",
+                "onlineLink", "HTTP://meet.example.com/a?b=c"), asStaff())
+                .andExpect(status().isCreated());
     }
 
     @Test
@@ -291,9 +351,9 @@ class StaffOutreachApiTest extends ApiTestBase {
         register(upcomingEvent(), uniqueEmail("counted"), false);
         submitApplication(newApplicant(), program);
         long accepted = submitApplication(newApplicant(), program);
-        recordDecision(accepted, "ACCEPTED", null);
+        recordDecision(accepted, "ACCEPTED", null).andExpect(status().isOk());
         long rejected = submitApplication(newApplicant(), program);
-        recordDecision(rejected, "REJECTED", null);
+        recordDecision(rejected, "REJECTED", null).andExpect(status().isOk());
 
         JsonNode after = overviewNow();
         assertThat(after.get("inquiries").asLong() - before.get("inquiries").asLong()).isEqualTo(1);

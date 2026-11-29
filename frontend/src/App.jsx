@@ -1,5 +1,7 @@
-import { Link, Route, Routes, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { RequireRole, useAuth } from './auth.jsx';
+import { Message } from './components.jsx';
 import ApplicantPage from './pages/ApplicantPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import SignInPage from './pages/SignInPage.jsx';
@@ -8,10 +10,15 @@ import StaffPage from './pages/StaffPage.jsx';
 
 // Keep these paths in sync with SpaController.ROUTES on the server.
 export default function App() {
+  const [signOutError, setSignOutError] = useState(null);
+  const location = useLocation();
+  // A sign-out error belongs to the page it happened on.
+  useEffect(() => setSignOutError(null), [location.pathname]);
   return (
     <>
-      <TopBar />
+      <TopBar onSignOutError={setSignOutError} />
       <main>
+        <Message text={signOutError} kind="err" />
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/signup" element={<SignUpPage />} />
@@ -25,12 +32,22 @@ export default function App() {
   );
 }
 
-function TopBar() {
+function TopBar({ onSignOutError }) {
   const { me, signOut } = useAuth();
   const navigate = useNavigate();
+  const [signingOut, setSigningOut] = useState(false);
 
   async function handleSignOut() {
-    await signOut();
+    if (signingOut) return;
+    setSigningOut(true);
+    onSignOutError(null);
+    const result = await signOut();
+    setSigningOut(false);
+    if (!result.ok) {
+      // The session may still be alive, so do not show the user as signed out.
+      onSignOutError(result.message);
+      return;
+    }
     navigate('/');
   }
 
@@ -44,7 +61,7 @@ function TopBar() {
           <>
             {me.role === 'APPLICANT' && <Link to="/applicant">My application</Link>}
             <span className="who">Signed in as {me.name}</span>
-            <button className="link" type="button" onClick={handleSignOut}>Sign out</button>
+            <button className="link" type="button" onClick={handleSignOut} disabled={signingOut}>Sign out</button>
           </>
         ) : (
           <>

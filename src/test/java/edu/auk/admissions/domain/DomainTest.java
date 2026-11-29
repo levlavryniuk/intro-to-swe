@@ -3,8 +3,10 @@ package edu.auk.admissions.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import edu.auk.admissions.service.EmailService;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Locale;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -237,6 +239,36 @@ class DomainTest {
         assertThat(app.needsSisTransfer()).isTrue();
         app.markTransferred();
         assertThat(app.needsSisTransfer()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Email addresses and status labels do not depend on the server locale (Turkish dotless i)")
+    void localeIndependentCase() {
+        Locale saved = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+            assertThat(Lead.normalizeEmail("  INFO@EXAMPLE.COM ")).isEqualTo("info@example.com");
+            assertThat(new Lead("Ivan", "IVAN@MAIL.COM", false).getEmail()).isEqualTo("ivan@mail.com");
+            assertThat(EmailService.label(ApplicationStatus.WAITLISTED)).isEqualTo("Waitlisted");
+            assertThat(EmailService.label(ApplicationStatus.CONDITIONAL_OFFER)).isEqualTo("Conditional offer");
+        } finally {
+            Locale.setDefault(saved);
+        }
+    }
+
+    @Test
+    @DisplayName("A failure reason is put on one line and cut to the column length, so saving it cannot fail")
+    void failureReasonShortened() {
+        assertThat(EmailMessage.shorten(null)).isNull();
+        assertThat(EmailMessage.shorten("Mail server not reachable")).isEqualTo("Mail server not reachable");
+        assertThat(EmailMessage.shorten("line 1\r\nline 2\n")).isEqualTo("line 1 line 2");
+        String exact = "e".repeat(EmailMessage.MAX_FAILURE_REASON);
+        assertThat(EmailMessage.shorten(exact)).isEqualTo(exact);
+        String cut = EmailMessage.shorten("f".repeat(5000));
+        assertThat(cut).hasSize(EmailMessage.MAX_FAILURE_REASON).endsWith("f…");
+        // A letter outside the BMP is never split in half.
+        String emoji = "g".repeat(EmailMessage.MAX_FAILURE_REASON - 2) + "😀" + "tail";
+        assertThat(EmailMessage.shorten(emoji)).endsWith("g…").doesNotContain("\uD83D");
     }
 
     private Application submitted() {

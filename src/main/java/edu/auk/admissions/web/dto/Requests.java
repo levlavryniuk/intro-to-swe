@@ -10,19 +10,28 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /** Request bodies. Bean Validation checks them on the server before anything is saved (NFR-06). */
 public final class Requests {
 
+    /** The longest email address that fits the database column (and the SMTP limit). */
+    public static final int MAX_EMAIL = 254;
+
+    /** BCrypt uses only the first 72 bytes of a password and Spring Security refuses longer ones. */
+    public static final int MAX_PASSWORD_BYTES = 72;
+
     private Requests() {
     }
 
     public record InquiryRequest(
             @NotBlank(message = "Enter your name.") @Size(max = 200) String name,
-            @NotBlank(message = "Enter your email address.") @Email(message = "Enter a valid email address.") String email,
+            @NotBlank(message = "Enter your email address.") @Email(message = "Enter a valid email address.")
+            @Size(max = MAX_EMAIL, message = "Use at most 254 characters.") String email,
             @NotNull(message = "Choose a program.") Long programId,
             @Size(max = 2000, message = "Keep the question under 2000 characters.") String question,
             boolean promotionalOptIn) {
@@ -30,14 +39,24 @@ public final class Requests {
 
     public record RegistrationRequest(
             @NotBlank(message = "Enter your name.") @Size(max = 200) String name,
-            @NotBlank(message = "Enter your email address.") @Email(message = "Enter a valid email address.") String email,
+            @NotBlank(message = "Enter your email address.") @Email(message = "Enter a valid email address.")
+            @Size(max = MAX_EMAIL, message = "Use at most 254 characters.") String email,
             boolean promotionalOptIn) {
     }
 
     public record SignUpRequest(
             @NotBlank(message = "Enter your name.") @Size(max = 200) String name,
-            @NotBlank(message = "Enter your email address.") @Email(message = "Enter a valid email address.") String email,
-            @NotBlank(message = "Choose a password.") @Size(min = 8, message = "Use at least 8 characters.") String password) {
+            @NotBlank(message = "Enter your email address.") @Email(message = "Enter a valid email address.")
+            @Size(max = MAX_EMAIL, message = "Use at most 254 characters.") String email,
+            @NotBlank(message = "Choose a password.") @Size(min = 8, message = "Use at least 8 characters.")
+            @Size(max = MAX_PASSWORD_BYTES, message = PASSWORD_TOO_LONG) String password) {
+
+        public static final String PASSWORD_TOO_LONG = "Use at most 72 characters.";
+
+        /** Letters outside the Latin alphabet take 2 to 4 bytes each, so 72 characters can still be too long. */
+        public boolean passwordFitsBcrypt() {
+            return password == null || password.getBytes(StandardCharsets.UTF_8).length <= MAX_PASSWORD_BYTES;
+        }
     }
 
     /**
@@ -88,7 +107,11 @@ public final class Requests {
             @NotBlank(message = "Enter the event name.") @Size(max = 200) String name,
             @NotNull(message = "Enter the date and time.")
             @Future(message = "Choose a date and time in the future.") LocalDateTime startsAt,
-            @Size(max = 300) String location,
-            @Size(max = 500) String onlineLink) {
+            @Size(max = 300, message = "Keep the location under 300 characters.") String location,
+            @Size(max = 500, message = "Keep the link under 500 characters.")
+            @Pattern(regexp = ONLINE_LINK, message = "Enter a link that starts with http:// or https://.") String onlineLink) {
+
+        /** Empty, or an http(s) address without spaces: a "javascript:" link could become stored XSS later. */
+        public static final String ONLINE_LINK = "\\s*(?:(?i:https?)://\\S+)?\\s*";
     }
 }

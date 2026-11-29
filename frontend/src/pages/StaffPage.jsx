@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { Message } from '../components.jsx';
 import ApplicationsTab from './staff/ApplicationsTab.jsx';
 import EmailTab from './staff/EmailTab.jsx';
 import EventsTab from './staff/EventsTab.jsx';
@@ -21,16 +22,20 @@ export default function StaffPage() {
   const [tab, setTab] = useState('overview');
   const [programs, setPrograms] = useState([]);
   const [events, setEvents] = useState([]);
+  const [programsError, setProgramsError] = useState(null);
+  const [eventsError, setEventsError] = useState(null);
   // "One person" email target, chosen with an Email button on another tab (UC-7 step 5, UC-10).
   const [emailTarget, setEmailTarget] = useState(null);
 
   const loadPrograms = useCallback(async () => {
     const res = await api.get('/api/staff/programs');
-    setPrograms(res.ok ? res.data : []);
+    if (res.ok) setPrograms(res.data);
+    setProgramsError(res.ok ? null : `The list of programs could not be loaded. ${res.data.message}`);
   }, []);
   const loadEvents = useCallback(async () => {
     const res = await api.get('/api/staff/events');
-    setEvents(res.ok ? res.data : []);
+    if (res.ok) setEvents(res.data);
+    setEventsError(res.ok ? null : `The list of events could not be loaded. ${res.data.message}`);
   }, []);
 
   useEffect(() => {
@@ -51,6 +56,8 @@ export default function StaffPage() {
         ))}
       </div>
       <div role="tabpanel">
+        <Message text={programsError} kind="err" />
+        <Message text={eventsError} kind="err" />
         {tab === 'overview' && <OverviewTab />}
         {tab === 'inquiries' && <InquiriesTab programs={programs} onEmail={emailOne} />}
         {tab === 'applications' && <ApplicationsTab programs={programs} onEmail={emailOne} />}
