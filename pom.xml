@@ -15,7 +15,7 @@
     <artifactId>admissions</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <name>admissions</name>
-    <description>Admissions, Recruitment &amp; Outreach module (Team 4) - Phase 2 prototype</description>
+    <description>Admissions, Recruitment &amp; Outreach module (Team 4)</description>
 
     <properties>
         <java.version>17</java.version>

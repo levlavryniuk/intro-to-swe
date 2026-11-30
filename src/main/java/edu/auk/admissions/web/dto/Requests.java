@@ -29,7 +29,7 @@ public final class Requests {
     }
 
     public record InquiryRequest(
-            @NotBlank(message = "Enter your name.") @Size(max = 200) String name,
+            @NotBlank(message = "Enter your name.") @Size(max = 200, message = "Use at most 200 characters.") String name,
             @NotBlank(message = "Enter your email address.") @Email(message = "Enter a valid email address.")
             @Size(max = MAX_EMAIL, message = "Use at most 254 characters.") String email,
             @NotNull(message = "Choose a program.") Long programId,
@@ -38,14 +38,14 @@ public final class Requests {
     }
 
     public record RegistrationRequest(
-            @NotBlank(message = "Enter your name.") @Size(max = 200) String name,
+            @NotBlank(message = "Enter your name.") @Size(max = 200, message = "Use at most 200 characters.") String name,
             @NotBlank(message = "Enter your email address.") @Email(message = "Enter a valid email address.")
             @Size(max = MAX_EMAIL, message = "Use at most 254 characters.") String email,
             boolean promotionalOptIn) {
     }
 
     public record SignUpRequest(
-            @NotBlank(message = "Enter your name.") @Size(max = 200) String name,
+            @NotBlank(message = "Enter your name.") @Size(max = 200, message = "Use at most 200 characters.") String name,
             @NotBlank(message = "Enter your email address.") @Email(message = "Enter a valid email address.")
             @Size(max = MAX_EMAIL, message = "Use at most 254 characters.") String email,
             @NotBlank(message = "Choose a password.") @Size(min = 8, message = "Use at least 8 characters.")
@@ -64,9 +64,9 @@ public final class Requests {
      * The program is chosen only when submitting, so it is a separate parameter there.
      */
     public record ApplicationForm(
-            @NotBlank(message = "Enter your phone number.") @Size(max = 40) String phone,
-            @NotBlank(message = "Enter your address.") @Size(max = 300) String address,
-            @NotBlank(message = "Enter the last school you attended.") @Size(max = 200) String lastSchool,
+            @NotBlank(message = "Enter your phone number.") @Size(max = 40, message = "Use at most 40 characters.") String phone,
+            @NotBlank(message = "Enter your address.") @Size(max = 300, message = "Use at most 300 characters.") String address,
+            @NotBlank(message = "Enter the last school you attended.") @Size(max = 200, message = "Use at most 200 characters.") String lastSchool,
             @NotNull(message = "Enter your graduation year.")
             @Min(value = 1950, message = "Enter a graduation year from 1950 on.")
             @Max(value = 2100, message = "Enter a valid graduation year.") Integer graduationYear,
@@ -80,23 +80,23 @@ public final class Requests {
 
     public record DecisionRequest(
             @NotNull(message = "Choose a status.") ApplicationStatus status,
-            @Size(max = 1000) String condition) {
+            @Size(max = 1000, message = "Use at most 1000 characters.") String condition) {
     }
 
     public record EmailRequest(
-            @NotBlank(message = "Enter a subject.") @Size(max = 200) String subject,
-            @NotBlank(message = "Enter a message.") @Size(max = 10000) String body) {
+            @NotBlank(message = "Enter a subject.") @Size(max = 200, message = "Use at most 200 characters.") String subject,
+            @NotBlank(message = "Enter a message.") @Size(max = 10000, message = "Use at most 10000 characters.") String body) {
     }
 
     public record GroupEmailRequest(
             Long programId,
             Long eventId,
-            @NotBlank(message = "Enter a subject.") @Size(max = 200) String subject,
-            @NotBlank(message = "Enter a message.") @Size(max = 10000) String body) {
+            @NotBlank(message = "Enter a subject.") @Size(max = 200, message = "Use at most 200 characters.") String subject,
+            @NotBlank(message = "Enter a message.") @Size(max = 10000, message = "Use at most 10000 characters.") String body) {
     }
 
     public record ProgramRequest(
-            @NotBlank(message = "Enter the program name.") @Size(max = 200) String name,
+            @NotBlank(message = "Enter the program name.") @Size(max = 200, message = "Use at most 200 characters.") String name,
             LocalDate deadline) {
     }
 
@@ -104,7 +104,7 @@ public final class Requests {
     }
 
     public record EventRequest(
-            @NotBlank(message = "Enter the event name.") @Size(max = 200) String name,
+            @NotBlank(message = "Enter the event name.") @Size(max = 200, message = "Use at most 200 characters.") String name,
             @NotNull(message = "Enter the date and time.")
             @Future(message = "Choose a date and time in the future.") LocalDateTime startsAt,
             @Size(max = 300, message = "Keep the location under 300 characters.") String location,

@@ -86,14 +86,20 @@ Tested on 11/28/26 with JDK 17 and one MySQL 8 server (any port; 3307 below).
 
    Their React portal (`Core_Platform_Admin_App/frontend`, `npm install && npm run dev`, port 5173)
    shows an Admissions tile that opens our module.
-4. **Admissions, port 8080:**
+4. **Admissions, port 8080**, on MySQL too (the `admissions` database is created on first start):
 
    ```bash
    ./mvnw -DskipTests package
    CORE_URL=http://127.0.0.1:8000 CORE_MODULE_KEY=<key> \
    SIS_MODE=http SIS_URL=http://127.0.0.1:8081 \
-   java -jar target/admissions-0.1.0-SNAPSHOT.jar
+   DB_PORT=3307 DB_USER=root DB_PASSWORD= DEMO_DATA=true \
+   java -jar target/admissions-0.1.0-SNAPSHOT.jar --spring.profiles.active=mysql
    ```
+
+   Do not use the in-memory database here. The SIS student id is `ADM-<application id>`, and the in-memory
+   database starts the ids again after every restart while the SIS keeps its students: a new applicant would
+   get an id the SIS already has, and the transfer would stay pending. If Admissions ever ran in memory
+   against this SIS, empty `university_sis` before the demo.
 
 5. **Check:** `python e2e_check.py` signs in on the Core Platform with Team 2's seeded demo accounts,
    opens Admissions through SSO, applies, accepts the application as staff, and checks the Core inbox,

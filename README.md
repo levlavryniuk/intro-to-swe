@@ -154,7 +154,7 @@ The operations the class diagram puts on `Applicant` and `StaffMember` (for exam
 ./mvnw test
 ```
 
-152 tests: unit tests of the domain rules, sign-in tests, tests that start the whole module and call the REST API
+153 tests: unit tests of the domain rules, sign-in tests, tests that start the whole module and call the REST API
 the way the React app does, integration tests against a fake Core Platform and a fake SIS (`TC-I.x`), and
 security tests from the Phase IV review (`TC-S.x`; see `docs/phase-4/integration.md`, section 3a). The 95 tests
 before the security review also passed against a real MySQL 8 server; the new ones were run on H2 only. Each test name starts with the test case ID from the functional test plan

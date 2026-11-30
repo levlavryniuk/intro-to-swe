@@ -87,6 +87,14 @@ class VisitorApiTest extends ApiTestBase {
     }
 
     @Test
+    @DisplayName("TC-1.8 A name over 200 characters is reported on the name field in plain words")
+    void tooLongName() throws Exception {
+        postJson("/api/public/inquiries", inquiry("n".repeat(201), uniqueEmail("long"), openProgram().getId(), false), null)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.name").value("Use at most 200 characters."));
+    }
+
+    @Test
     @DisplayName("TC-1.7 An email address over 254 characters is reported on the email field")
     void tooLongEmailInquiry() throws Exception {
         postJson("/api/public/inquiries", inquiry("Olena", tooLongEmail(), openProgram().getId(), false), null)
